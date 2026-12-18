@@ -1,10 +1,8 @@
 # Sequoia
 
-**Local photo culling for wedding and event photographers, with optional NVIDIA CUDA acceleration.**
+**Review wedding and event photos on your own computer.** Sequoia groups related shots, flags possible blur and lets you compare frames side by side. You decide what to keep. The export contains the original files you selected.
 
-Sequoia groups related frames, flags possible blur, and helps you choose which photos to deliver. Import a shoot, compare two frames side by side, then export your picks in a ZIP. The browser and processing service run on your computer. Your source files stay untouched.
-
-[Codex skill](#install-the-codex-skill) · [Quick start](#quick-start) · [Review a shoot](#review-a-shoot) · [Enable CUDA](#enable-cuda) · [Data safety](#data-safety) · [Development](#development)
+[Download the Codex skill](https://raw.githubusercontent.com/arupdas0825/Sequoia-GPU/main/website/downloads/sequoia.zip) · [Run from source](#quick-start) · [Review a shoot](#review-a-shoot) · [Supported files](#supported-files) · [Troubleshooting](#troubleshooting)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="Docs/images/sequoia-dark.jpg">
@@ -12,6 +10,16 @@ Sequoia groups related frames, flags possible blur, and helps you choose which p
 </picture>
 
 *In this shoot, the JPEG preview scores slightly higher than the skyline RAW. Sequoia suggests the JPEG, but the photographer keeps the RAW for editing. Only photos marked **Kept** go into the export.*
+
+## Choose how to start
+
+| I want to… | Start here | What I need |
+| --- | --- | --- |
+| Scan a folder from a Codex prompt | [Install the skill](#install-the-codex-skill) | Local Codex and 64-bit Python 3.12. The ZIP includes the interface. |
+| Pick photos in a browser without Codex | [Run the standalone app](#quick-start) | 64-bit Python 3.12 and Node.js 22.12+ with npm |
+| Share instructions with other photographers | [Publish the bilingual guide](Docs/website.md) | Deploy the `website/` directory to Vercel. [Preview the Bengali mobile layout](Docs/images/guide-mobile-bn.jpg). |
+
+Both local options work on CPU. [NVIDIA CUDA](#enable-cuda) is optional. The public guide hosts instructions and downloads. Photo processing runs on the computer where you start Sequoia.
 
 ## Install the Codex skill
 
@@ -28,7 +36,11 @@ Use **local Codex** on the computer holding your photos, with **64-bit Python 3.
 
    > $sequoia Scan "~/Pictures/Wedding" as a new project and summarize the groups. Leave all keep decisions to me.
 
-Each scan creates a new project. For an existing project, request a report by ID. The skill keeps project data in `~/.sequoia/projects` and dependencies in `~/.sequoia/skill-venv`. The standalone source installation below uses a separate default library. See [skill operations](skills/sequoia/references/operations.md) for storage settings, optional CUDA compilation and recovery.
+Each scan creates a new project. To resume an existing shoot, use the project ID from its local URL. For example, a URL ending in `/projects/7/dashboard` identifies project 7.
+
+> $sequoia Report on project 7. Summarize the match groups, failed photos and CUDA usage, then give me the review link.
+
+Prefer to keep folder paths out of chat? Use **Upload Photos** in the local workspace. See [skill operations](skills/sequoia/references/operations.md) for storage settings, CUDA compilation and recovery.
 
 ## Quick start
 
@@ -90,6 +102,14 @@ For later sessions, use the Windows launcher or activate the virtual environment
 4. **Compare frames.** Open **Duplicates** for exact and near matches, or **Group Review** for all match types. Select two photos and choose **Compare** to inspect them side by side.
 5. **Export your picks.** Mark favorites with **Keep**, check the **Kept** filter on the dashboard, then choose **Export kept**. The ZIP preserves the imported file bytes and prefixes filenames with unique IDs to prevent collisions.
 
+### Example wedding shoot
+
+In this 14-photo sample, Sequoia found one exact group and one near group. The photographer marked three photos to keep. Open any screenshot to inspect the controls.
+
+| Find matches | Compare two frames | Check the export |
+| :---: | :---: | :---: |
+| [![Group Review showing match suggestions](website/assets/tour/review.jpg)](website/assets/tour/review.jpg) | [![Two wedding photos in the comparison view](website/assets/tour/compare.jpg)](website/assets/tour/compare.jpg) | [![Dashboard filtered to the three kept photos](website/assets/tour/export.jpg)](website/assets/tour/export.jpg) |
+
 ### Reading the results
 
 | Group | How Sequoia finds it | What to check |
@@ -98,6 +118,8 @@ For later sessions, use the Windows launcher or activate the virtual environment
 | Near duplicates | Closely matching perceptual hashes and colors | Resolution, compression, and RAW versus JPEG |
 | Visually similar | A wider range of hash and color differences | Changes in expression, pose, or framing |
 | Burst candidates | Same camera model and capture times within three seconds | Timing and subject movement |
+
+A frame can appear in more than one group. Use group counts to plan your review. Adding them together can overstate how many photos are duplicates.
 
 The quality estimate combines **55% sharpness, 30% exposure, and 15% contrast**. An OpenCV detector estimates frontal face counts for filtering. Face counts do not affect the score. Intentional softness, grain, or dramatic lighting can change the ranking. Inspect critical detail at full resolution in your editor before delivery.
 
@@ -118,7 +140,7 @@ The optional C++/CUDA library accelerates RGB-to-grayscale conversion, Laplacian
 
 Install a compatible NVIDIA driver, the CUDA Toolkit, CMake 3.18 or newer, and a supported C++ compiler. On Windows, install Visual Studio with the **Desktop development with C++** workload and CUDA integration.
 
-Stop Sequoia and build the library from the repository root. The command below targets the **GeForce GTX 1650**. For another GPU, set `CMAKE_CUDA_ARCHITECTURES` to its compute capability without the decimal point.
+If you installed the Codex skill, follow the [skill GPU instructions](skills/sequoia/references/operations.md#optional-gpu). For a source installation, stop Sequoia and build the library from the repository root. The command below targets the **GeForce GTX 1650**. For another GPU, set `CMAKE_CUDA_ARCHITECTURES` to its compute capability without the decimal point.
 
 ```sh
 cmake -S cuda-engine -B cuda-engine/build -DCMAKE_CUDA_ARCHITECTURES=75 -DCMAKE_BUILD_TYPE=Release
@@ -134,7 +156,14 @@ The GTX 1650 is the build target. Performance on a physical 4 GB card remains un
 
 ## Data safety
 
-Sequoia keeps managed copies, previews, and a SQLite database under `.sequoia/` in the repository root. To use another drive, set `SEQUOIA_DATA` to a private absolute directory before startup. Changing this setting opens a different workspace. Stop the service before moving or backing up the entire directory.
+Sequoia stores managed copies, previews and a SQLite database together. The default location depends on how you started the app.
+
+| Installation | Default project storage |
+| --- | --- |
+| Codex skill | `~/.sequoia/projects` in your user account |
+| Standalone app | `.sequoia/` in the repository root |
+
+To use another drive, set `SEQUOIA_DATA` to a private absolute directory before startup. Changing this setting opens a different workspace. Stop the service before moving or backing up the entire directory.
 
 | Action | Effect on local project data |
 | --- | --- |
@@ -145,6 +174,16 @@ Sequoia keeps managed copies, previews, and a SQLite database under `.sequoia/` 
 **Keep the service on localhost.** Sequoia is designed for one user and one service process per data directory. It has no account-based access controls. Import trusted files and keep a separate backup of your originals.
 
 If you used the earlier prototype, create a fresh project and import the original photos. Its database uses a different schema.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The workspace will not open | Start the service on the computer running your browser. Wait for startup to finish, then open <http://127.0.0.1:8765>. Keep the terminal open. |
+| My project list is empty after switching installations | Check the [storage locations](#data-safety) and `SEQUOIA_DATA` before importing again. Start with the same library you used for the original import. |
+| An import stopped partway through | Open the existing project and check which files arrived. Add the missing files with **Upload Photos**, then run analysis again. |
+| A RAW photo is missing | Check the import rejection list, the [file limits](#supported-files) and LibRaw support for your camera. For photos that imported but failed analysis, use the **Failed** filter. |
+| Processing shows zero CUDA frames | Check **CUDA Benchmarks** for the fallback reason. After [building the library](#enable-cuda), restart Sequoia and run a new analysis. |
 
 ## Development
 
@@ -169,4 +208,4 @@ The optional RAW test needs a `RAW_SAMPLES` directory. The [verification guide](
 
 ## License and credits
 
-Sequoia is distributed under the [MIT License](LICENSE). The dashboard screenshots above use [CC0](https://creativecommons.org/publicdomain/zero/1.0/) camera samples from [raw.pixls.us](https://raw.pixls.us/).
+Sequoia is distributed under the [MIT License](LICENSE). The light and dark dashboard screenshots use [CC0](https://creativecommons.org/publicdomain/zero/1.0/) camera samples from [raw.pixls.us](https://raw.pixls.us/). The wedding walkthrough uses [Unsplash photography](website/assets/credits.txt).
