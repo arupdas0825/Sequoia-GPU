@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.18)
+if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+  set(CMAKE_CUDA_ARCHITECTURES 75)
+endif()
+project(Sequoia LANGUAGES CXX CUDA)
+add_library(sequoia_cuda SHARED src/bridge.cu kernels/blur.cu kernels/grayscale.cu kernels/histogram.cu)
+target_include_directories(sequoia_cuda PRIVATE include)
+set_target_properties(sequoia_cuda PROPERTIES CUDA_STANDARD 17 CUDA_RUNTIME_LIBRARY Static)
