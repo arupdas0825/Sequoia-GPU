@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sequoia"
+  short_description: "Review a shoot locally and find duplicate photos"
+  default_prompt: "Use $sequoia to start my local photo workspace and check if CUDA is available."

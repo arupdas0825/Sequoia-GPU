@@ -4,7 +4,7 @@
 
 Sequoia groups related frames, flags possible blur, and helps you choose which photos to deliver. Import a shoot, compare two frames side by side, then export your picks in a ZIP. The browser and processing service run on your computer. Your source files stay untouched.
 
-[Quick start](#quick-start) · [Review a shoot](#review-a-shoot) · [Enable CUDA](#enable-cuda) · [Data safety](#data-safety) · [Development](#development)
+[Codex skill](#install-the-codex-skill) · [Quick start](#quick-start) · [Review a shoot](#review-a-shoot) · [Enable CUDA](#enable-cuda) · [Data safety](#data-safety) · [Development](#development)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="Docs/images/sequoia-dark.jpg">
@@ -12,6 +12,23 @@ Sequoia groups related frames, flags possible blur, and helps you choose which p
 </picture>
 
 *In this shoot, the JPEG preview scores slightly higher than the skyline RAW. Sequoia suggests the JPEG, but the photographer keeps the RAW for editing. Only photos marked **Kept** go into the export.*
+
+## Install the Codex skill
+
+[Download Sequoia for Codex](https://raw.githubusercontent.com/arupdas0825/Sequoia-GPU/main/website/downloads/sequoia.zip) · [SHA-256](website/downloads/sequoia.zip.sha256) · [Skill source](skills/sequoia) · [Public guide and Vercel setup](Docs/website.md)
+
+Use **local Codex** on the computer holding your photos, with **64-bit Python 3.12**, pip and venv. The skill ZIP includes the built interface. The first setup needs internet to install Python dependencies.
+
+1. Extract the ZIP. Place the `sequoia` folder in `~/.agents/skills/` on macOS or Linux, or `%USERPROFILE%\.agents\skills\` on Windows. Create the parent directories if needed. The final path ends in `skills/sequoia/SKILL.md`.
+2. Restart Codex and ask it to start the workspace.
+
+   > $sequoia Set up and start my local photo workspace. Check CUDA and give me the local link.
+
+3. Open <http://127.0.0.1:8765> while the service is running. Import photos in the app or ask Codex to analyze a specific shoot. Replace the example path with your own.
+
+   > $sequoia Scan "~/Pictures/Wedding" as a new project and summarize the groups. Leave all keep decisions to me.
+
+Each scan creates a new project. For an existing project, request a report by ID. The skill keeps project data in `~/.sequoia/projects` and dependencies in `~/.sequoia/skill-venv`. The standalone source installation below uses a separate default library. See [skill operations](skills/sequoia/references/operations.md) for storage settings, optional CUDA compilation and recovery.
 
 ## Quick start
 
@@ -152,4 +169,4 @@ The optional RAW test needs a `RAW_SAMPLES` directory. The [verification guide](
 
 ## License and credits
 
-Sequoia is distributed under the [MIT License](LICENSE). The dashboard screenshots use [CC0](https://creativecommons.org/publicdomain/zero/1.0/) camera samples from [raw.pixls.us](https://raw.pixls.us/).
+Sequoia is distributed under the [MIT License](LICENSE). The dashboard screenshots above use [CC0](https://creativecommons.org/publicdomain/zero/1.0/) camera samples from [raw.pixls.us](https://raw.pixls.us/).

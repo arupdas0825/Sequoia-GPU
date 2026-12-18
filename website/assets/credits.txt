@@ -1,0 +1,18 @@
+Sequoia
+
+Photography used on this page and in the demo screenshots via Unsplash
+https://unsplash.com/license
+https://images.unsplash.com/photo-1607190074257-dd4b7af0309f
+https://images.unsplash.com/photo-1519741497674-611481863552
+https://images.unsplash.com/photo-1583939003579-730e3918a45a
+https://images.unsplash.com/photo-1606216794074-735e91aa2c92
+https://images.unsplash.com/photo-1509610973147-232dfea52a97
+https://images.unsplash.com/photo-1546032996-6dfacbacbf3f
+https://images.unsplash.com/photo-1519657337289-077653f724ed
+https://images.unsplash.com/photo-1511285560929-80b456fea0bc
+https://images.unsplash.com/photo-1519225421980-715cb0215aed
+https://images.unsplash.com/photo-1606800052052-a08af7148866
+https://images.unsplash.com/photo-1529636798458-92182e662485
+https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6
+
+Icons by Lucide. Typefaces: Instrument Serif, Manrope, Noto Sans Bengali and Noto Serif Bengali. Licenses are in assets/fonts.

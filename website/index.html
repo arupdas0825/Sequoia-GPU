@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1e1c17" />
+    <title>Sequoia — Local photo culling for photographers</title>
+    <meta
+      name="description"
+      content="Find duplicates, compare wedding and event photos and export your picks with Sequoia. Download the local Codex skill and follow the illustrated guide."
+    />
+    <meta
+      property="og:title"
+      content="Sequoia — Find the frames worth keeping"
+    />
+    <meta
+      property="og:description"
+      content="A photographer’s guide to local photo culling, with a downloadable Codex skill."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://raw.githubusercontent.com/arupdas0825/Sequoia-GPU/main/website/assets/tour/dashboard.jpg"
+    />
+    <link rel="icon" href="assets/mark.svg" />
+    <link
+      rel="preload"
+      href="assets/frame-1.webp"
+      as="image"
+      fetchpriority="high"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="guide.js"></script>
+  </head>
+  <body>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      class="symbols"
+      aria-hidden="true"
+    >
+      <symbol id="i-mark" viewBox="0 0 40 45">
+        <path
+          d="M20 3 8 18l12-7 12 7L20 3Zm0 8L4 29l16-9 16 9-16-18Zm0 9L2 39l18-9 18 9-18-19Zm0 10v12"
+          stroke-linejoin="round"
+          stroke-width="1.7"
+        />
+      </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+        <path d="M2 12h20" />
+      </symbol>
+      <symbol id="i-github" viewBox="0 0 24 24">
+        <path
+          d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"
+        />
+        <path d="M9 18c-4.51 2-5-2-7-2" />
+      </symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24">
+        <path d="M7 7h10v10" />
+        <path d="M7 17 17 7" />
+      </symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24">
+        <path d="M4 5h16" />
+        <path d="M4 12h16" />
+        <path d="M4 19h16" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 15V3" />
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <path d="m7 10 5 5 5-5" />
+      </symbol>
+      <symbol id="i-book-open" viewBox="0 0 24 24">
+        <path d="M12 5v16" />
+        <path
+          d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"
+        />
+      </symbol>
+      <symbol id="i-arrow-down" viewBox="0 0 24 24">
+        <path d="M12 5v14" />
+        <path d="m19 12-7 7-7-7" />
+      </symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24">
+        <path d="m12 19-7-7 7-7" />
+        <path d="M19 12H5" />
+      </symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+        <path d="m12 5 7 7-7 7" />
+      </symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" />
+      </symbol>
+      <symbol id="i-zoom-in" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" x2="16.65" y1="21" y2="16.65" />
+        <line x1="11" x2="11" y1="8" y2="14" />
+        <line x1="8" x2="14" y1="11" y2="11" />
+      </symbol>
+      <symbol id="i-files" viewBox="0 0 24 24">
+        <path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
+        <path
+          d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"
+        />
+        <path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" />
+      </symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24">
+        <path
+          d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"
+        />
+        <path
+          d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"
+        />
+        <path
+          d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+        />
+      </symbol>
+      <symbol id="i-images" viewBox="0 0 24 24">
+        <path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" />
+        <path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" />
+        <circle cx="13" cy="7" r="1" fill="currentColor" />
+        <rect x="8" y="2" width="14" height="14" rx="2" />
+      </symbol>
+      <symbol id="i-gallery-horizontal-end" viewBox="0 0 24 24">
+        <path d="M2 7v10" />
+        <path d="M6 5v14" />
+        <rect width="12" height="18" x="10" y="3" rx="2" />
+      </symbol>
+      <symbol id="i-scan-face" viewBox="0 0 24 24">
+        <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+        <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+        <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+        <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+        <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+        <path d="M9 9h.01" />
+        <path d="M15 9h.01" />
+      </symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24">
+        <path d="M12 20v2" />
+        <path d="M12 2v2" />
+        <path d="M17 20v2" />
+        <path d="M17 2v2" />
+        <path d="M2 12h2" />
+        <path d="M2 17h2" />
+        <path d="M2 7h2" />
+        <path d="M20 12h2" />
+        <path d="M20 17h2" />
+        <path d="M20 7h2" />
+        <path d="M7 20v2" />
+        <path d="M7 2v2" />
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <rect x="8" y="8" width="8" height="8" rx="1" />
+      </symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24">
+        <rect width="20" height="14" x="2" y="3" rx="2" />
+        <line x1="8" x2="16" y1="21" y2="21" />
+        <line x1="12" x2="12" y1="17" y2="21" />
+      </symbol>
+      <symbol id="i-code-xml" viewBox="0 0 24 24">
+        <path d="m18 16 4-4-4-4" />
+        <path d="m6 8-4 4 4 4" />
+        <path d="m14.5 4-5 16" />
+      </symbol>
+      <symbol id="i-hard-drive" viewBox="0 0 24 24">
+        <path d="M10 16h.01" />
+        <path
+          d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+        />
+        <path d="M21.946 12.013H2.054" />
+        <path d="M6 16h.01" />
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24">
+        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </symbol>
+    </svg>
+    <a class="skip" href="#workflow"
+      ><span data-bn="গাইডে যান">Skip to guide</span></a
+    >
+    <main>
+      <section id="overview" class="hero">
+        <div class="scene">
+          <img
+            id="frame"
+            src="assets/frame-1.webp"
+            fetchpriority="high"
+            alt="Newlyweds walking through a sunlit field"
+          />
+        </div>
+        <header>
+          <div class="wrap bar">
+            <a class="brand" href="#overview"
+              ><svg class="icon mark" aria-hidden="true">
+                <use href="#i-mark" />
+              </svg>
+              Sequoia</a
+            >
+            <nav id="nav">
+              <a href="#overview" class="active"
+                ><span data-bn="পরিচিতি">Overview</span></a
+              >
+              <a href="#workflow"
+                ><span data-bn="যেভাবে কাজ করে">How it works</span></a
+              >
+              <a href="#features"><span data-bn="সুবিধা">Features</span></a>
+              <a href="#setup"><span data-bn="ইনস্টলেশন">Installation</span></a>
+              <a href="#faq"><span data-bn="প্রশ্নোত্তর">FAQ</span></a>
+            </nav>
+            <div class="tools">
+              <button id="lang" lang="bn">
+                <svg class="icon globe" aria-hidden="true">
+                  <use href="#i-globe" />
+                </svg>
+                <span>বাংলা</span>
+              </button>
+              <a
+                class="github"
+                href="https://github.com/arupdas0825/Sequoia-GPU"
+                target="_blank"
+                rel="noopener"
+                aria-label="GitHub"
+                ><svg class="icon github" aria-hidden="true">
+                  <use href="#i-github" />
+                </svg>
+                <span>GitHub</span>
+                <svg class="icon arrow-up-right" aria-hidden="true">
+                  <use href="#i-arrow-up-right" /></svg
+              ></a>
+              <button
+                class="mobile"
+                id="menu"
+                aria-label="Menu"
+                aria-controls="nav"
+                aria-expanded="false"
+              >
+                <svg class="icon menu" aria-hidden="true">
+                  <use href="#i-menu" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </header>
+        <div class="wrap intro">
+          <div class="eyebrow">
+            <span data-bn="জিপিইউ দিয়ে ছবি বাছাই"
+              >GPU-accelerated photo culling</span
+            >
+          </div>
+          <h1>
+            <span data-bn="বেছে নিন সেই ছবি">Find the frames</span><br /><em
+              ><span data-bn="যা মনে থাকবে।">worth keeping.</span></em
+            >
+          </h1>
+          <p>
+            <span
+              data-bn="একই রকম ছবি একসঙ্গে দেখুন, ঝাপসা ছবি খুঁজুন আর সেরা মুহূর্তগুলো বেছে নিন। সব কাজ হবে আপনার নিজের কম্পিউটারে।"
+              >Sequoia groups similar shots, flags blur, and helps you pick the
+              best photos from every shoot. All on your own computer.</span
+            >
+          </p>
+          <div class="actions">
+            <a class="btn primary" href="downloads/sequoia.zip" download
+              ><svg class="icon download" aria-hidden="true">
+                <use href="#i-download" />
+              </svg>
+              <span data-bn="স্কিল ডাউনলোড">Download skill</span></a
+            >
+            <a class="btn outline" href="#workflow"
+              ><svg class="icon book-open" aria-hidden="true">
+                <use href="#i-book-open" />
+              </svg>
+              <span data-bn="গাইড দেখুন">Explore guide</span></a
+            >
+          </div>
+        </div>
+        <div class="wrap base">
+          <a class="scroll" href="#workflow"
+            ><i
+              ><svg class="icon arrow-down" aria-hidden="true">
+                <use href="#i-arrow-down" /></svg
+            ></i>
+            <span data-bn="আরও দেখুন">Scroll to explore</span></a
+          >
+          <div class="gallery" role="group" aria-label="Wedding photo gallery">
+            <div class="thumbs">
+              <button aria-label="Photo 1" aria-pressed="true">
+                <img
+                  width="84"
+                  height="60"
+                  src="assets/thumb-1.jpg"
+                  alt=""
+                /></button
+              ><button aria-label="Photo 2" aria-pressed="false">
+                <img
+                  width="84"
+                  height="60"
+                  src="assets/thumb-2.jpg"
+                  alt=""
+                /></button
+              ><button aria-label="Photo 3" aria-pressed="false">
+                <img
+                  width="84"
+                  height="60"
+                  src="assets/thumb-3.jpg"
+                  alt=""
+                /></button
+              ><button aria-label="Photo 4" aria-pressed="false">
+                <img
+                  width="84"
+                  height="60"
+                  src="assets/thumb-4.jpg"
+                  alt=""
+                /></button
+              ><button aria-label="Photo 5" aria-pressed="false">
+                <img width="84" height="60" src="assets/thumb-5.jpg" alt="" />
+              </button>
+            </div>
+            <div class="controls">
+              <button id="prev" aria-label="Previous photo">
+                <svg class="icon arrow-left" aria-hidden="true">
+                  <use href="#i-arrow-left" />
+                </svg></button
+              ><span id="current" aria-live="polite">01</span
+              ><span class="line"></span><span>05</span
+              ><button id="next" aria-label="Next photo">
+                <svg class="icon arrow-right" aria-hidden="true">
+                  <use href="#i-arrow-right" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="workflow" class="block wrap">
+        <div class="eyebrow">
+          <span data-bn="ছবিতে ধাপে ধাপে">A guided walkthrough</span>
+        </div>
+        <h2>
+          <span data-bn="পুরো শুট থেকে ">From a full shoot to </span
+          ><em><span data-bn="পছন্দের ছবিতে।">your shortlist.</span></em>
+        </h2>
+        <p class="lead">
+          <span
+            data-bn="নিজের কম্পিউটারে Sequoia চালু করুন। এই নমুনা বিয়ের অ্যালবামে প্রতিটি ধাপে চাপলে অ্যাপের সেই স্ক্রিনটি দেখতে পাবেন।"
+            >Start Sequoia on your computer, then follow this sample wedding
+            shoot. Select a step to see the screen you’ll use.</span
+          >
+        </p>
+        <a class="textlink" href="#setup"
+          ><span data-bn="প্রথমবার ব্যবহার করছেন? স্কিল ইনস্টল করুন"
+            >First time here? Install the skill</span
+          >
+          <svg class="icon arrow-right" aria-hidden="true">
+            <use href="#i-arrow-right" /></svg
+        ></a>
+        <div class="walk">
+          <div class="steps">
+            <div class="step">
+              <button
+                data-name="upload"
+                aria-controls="detail1"
+                aria-expanded="true"
+              >
+                <span>01</span
+                ><span data-bn="ছবি যোগ করুন">Import your shoot</span>
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </button>
+              <p id="detail1">
+                <span
+                  data-bn="নতুন প্রজেক্টের নাম দিন। Upload Photos থেকে ছবি বা পুরো ফোল্ডার বাছুন। ইমপোর্ট শেষ হলে কোনো ফাইল বাদ গেছে কি না দেখুন।"
+                  >Create a project and name it. Select Upload Photos, then
+                  choose individual files or a folder. Wait until the import
+                  finishes and check any rejected files.</span
+                >
+              </p>
+            </div>
+            <div class="step">
+              <button
+                data-name="processing"
+                aria-controls="detail2"
+                aria-expanded="false"
+              >
+                <span>02</span
+                ><span data-bn="বিশ্লেষণ শুরু করুন">Run the analysis</span>
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </button>
+              <p id="detail2" hidden>
+                <span
+                  data-bn="Processing থেকে Start analysis চাপুন। CPU ও CUDA কতগুলো ছবি বিশ্লেষণ করেছে দেখুন। নতুন ছবি যোগ করলে আবার বিশ্লেষণ করুন।"
+                  >Open Processing and click Start analysis. See how many frames
+                  ran on CPU or CUDA. Run analysis again after adding more
+                  photos.</span
+                >
+              </p>
+            </div>
+            <div class="step">
+              <button
+                data-name="dashboard"
+                aria-controls="detail3"
+                aria-expanded="false"
+              >
+                <span>03</span
+                ><span data-bn="ফলাফল দেখুন">Read the dashboard</span>
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </button>
+              <p id="detail3" hidden>
+                <span
+                  data-bn="১৪টি ছবি থেকে একটি হুবহু একই আর একটি প্রায় একই গ্রুপ পাওয়া গেছে। Top rated, Faces ও Possible blur দিয়ে বাছাই করুন। ফাইল বা ফোল্ডারের নাম দিয়েও খুঁজতে পারেন।"
+                  >Our 14 photos produced one exact group and one near group.
+                  Try Top rated, Faces or Possible blur to narrow down a shoot.
+                  Search by filename or folder.</span
+                >
+              </p>
+            </div>
+            <div class="step">
+              <button
+                data-name="review"
+                aria-controls="detail4"
+                aria-expanded="false"
+              >
+                <span>04</span
+                ><span data-bn="মিল থাকা ছবিগুলো দেখুন"
+                  >Review matching shots</span
+                >
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </button>
+              <p id="detail4" hidden>
+                <span
+                  data-bn="Duplicates-এ হুবহু ও প্রায় একই ছবি পাবেন। Group Review-তে কাছাকাছি ছবি আর দ্রুত তোলা শটও পাবেন। সাজেশন দেখে নিজেই সিদ্ধান্ত নিন।"
+                  >Use Duplicates for exact and near matches. Group Review
+                  includes similar frames and bursts too. Each suggestion is a
+                  starting point.</span
+                >
+              </p>
+            </div>
+            <div class="step">
+              <button
+                data-name="compare"
+                aria-controls="detail5"
+                aria-expanded="false"
+              >
+                <span>05</span
+                ><span data-bn="পাশাপাশি তুলনা করুন">Compare side by side</span>
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </button>
+              <p id="detail5" hidden>
+                <span
+                  data-bn="Compare first two চাপুন বা দুটি ছবি বেছে Compare করুন। ফোকাস আর রেজোলিউশন দেখে পছন্দের ছবিতে Keep চাপুন।"
+                  >Choose Compare first two, or select any two frames and click
+                  Compare. Check focus and resolution, then click Keep on each
+                  favorite.</span
+                >
+              </p>
+            </div>
+            <div class="step">
+              <button
+                data-name="export"
+                aria-controls="detail6"
+                aria-expanded="false"
+              >
+                <span>06</span
+                ><span data-bn="পছন্দের ছবি নিন">Export your picks</span>
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </button>
+              <p id="detail6" hidden>
+                <span
+                  data-bn="Dashboard-এর Kept থেকে পছন্দের ছবিগুলো দেখে Export kept চাপুন। জিপে মূল মানের ফাইল পাবেন। একই নামের ফাইল আলাদা রাখতে নামের শুরুতে আইডি যোগ হয়।"
+                  >On the dashboard, choose Kept. Verify the selection and click
+                  Export kept. The ZIP contains the full imported files with
+                  unique IDs added to their names.</span
+                >
+              </p>
+            </div>
+          </div>
+          <div class="preview">
+            <button id="zoom" aria-label="Enlarge screenshot">
+              <img
+                width="1360"
+                height="886"
+                loading="lazy"
+                src="assets/tour/dashboard.jpg"
+                alt="Read the dashboard"
+              /><i
+                ><svg class="icon zoom-in" aria-hidden="true">
+                  <use href="#i-zoom-in" /></svg
+              ></i>
+            </button>
+            <div class="caption">
+              <span id="stepLabel" aria-live="polite"></span
+              ><span
+                ><svg class="icon zoom-in" aria-hidden="true">
+                  <use href="#i-zoom-in" />
+                </svg>
+                <span data-bn="বড় করে দেখুন">Click to enlarge</span></span
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="features" class="tint">
+        <div class="block wrap">
+          <div class="eyebrow">
+            <span data-bn="Sequoia-র সুবিধা">Inside Sequoia</span>
+          </div>
+          <h2>
+            <span data-bn="অ্যাপ যা ">What the app </span
+            ><em><span data-bn="খুঁজে দেখে।">looks for.</span></em>
+          </h2>
+          <div class="features">
+            <article>
+              <svg class="icon files" aria-hidden="true">
+                <use href="#i-files" />
+              </svg>
+              <h3><span data-bn="হুবহু কপি">Exact copies</span></h3>
+              <p>
+                <span
+                  data-bn="ফাইলের নাম আলাদা হলেও SHA-256 দিয়ে পুরোপুরি একই ফাইল খুঁজে পাওয়া যায়।"
+                  >A SHA-256 fingerprint finds identical files, even when two
+                  memory cards use different filenames.</span
+                >
+              </p>
+            </article>
+            <article>
+              <svg class="icon layers" aria-hidden="true">
+                <use href="#i-layers" />
+              </svg>
+              <h3><span data-bn="প্রায় একই ছবি">Near matches</span></h3>
+              <p>
+                <span
+                  data-bn="ছবির গঠন ও গড় রং মিলিয়ে ছোট করা বা নতুন করে কমপ্রেস করা কপি খুঁজে বের করে।"
+                  >Visual fingerprints and average colors help spot a resized or
+                  recompressed version of a photo.</span
+                >
+              </p>
+            </article>
+            <article>
+              <svg class="icon images" aria-hidden="true">
+                <use href="#i-images" />
+              </svg>
+              <h3><span data-bn="কাছাকাছি ফ্রেম">Similar frames</span></h3>
+              <p>
+                <span
+                  data-bn="একটু বেশি পার্থক্য থাকলেও একই রকম ফ্রেম একসঙ্গে দেখায়। ভঙ্গি বা মুখের ভাবের ছোট পরিবর্তন দেখুন।"
+                  >A broader comparison brings related compositions together.
+                  Look for small changes in framing, pose or expression.</span
+                >
+              </p>
+            </article>
+            <article>
+              <svg class="icon gallery-horizontal-end" aria-hidden="true">
+                <use href="#i-gallery-horizontal-end" />
+              </svg>
+              <h3><span data-bn="পরপর তোলা ছবি">Burst sequences</span></h3>
+              <p>
+                <span
+                  data-bn="একই মডেলের ক্যামেরায় তিন সেকেন্ডের মধ্যে তোলা ছবি একসঙ্গে দেখায়। সেখান থেকে পছন্দের মুহূর্তটি বাছুন।"
+                  >Capture times within three seconds on the same camera model
+                  suggest a burst. Check which instant tells the story.</span
+                >
+              </p>
+            </article>
+            <article>
+              <svg class="icon scan-face" aria-hidden="true">
+                <use href="#i-scan-face" />
+              </svg>
+              <h3>
+                <span data-bn="মুখ ও ঝাপসা ছবির ফিল্টার"
+                  >Face and blur filters</span
+                >
+              </h3>
+              <p>
+                <span
+                  data-bn="আনুমানিক মুখের সংখ্যা দিয়ে পোর্ট্রেট খুঁজুন বা ঝাপসা হতে পারে এমন ছবি দেখুন। অ্যাপ কারও পরিচয় শনাক্ত করে না।"
+                  >Find portraits using estimated face counts, or review
+                  possible blur. The detector never identifies people.</span
+                >
+              </p>
+            </article>
+            <article>
+              <svg class="icon cpu" aria-hidden="true">
+                <use href="#i-cpu" />
+              </svg>
+              <h3>
+                <span data-bn="নিজের কম্পিউটারের গতি">Local acceleration</span>
+              </h3>
+              <p>
+                <span
+                  data-bn="CUDA সেটআপ করলে NVIDIA GPU ছবির ধূসর সংস্করণ, এজ ফিল্টার ও হিস্টোগ্রাম তৈরির কাজ করে। শুধু CPU দিয়েও সব কাজ করা যায়।"
+                  >With a compatible CUDA build, your NVIDIA GPU handles
+                  grayscale, edge filtering and histograms. CPU mode covers the
+                  full workflow.</span
+                >
+              </p>
+            </article>
+          </div>
+          <div class="scoring">
+            <img
+              src="assets/tour/dashboard.jpg"
+              width="1360"
+              height="886"
+              alt="Dashboard"
+              loading="lazy"
+            />
+            <div>
+              <div class="eyebrow">
+                <span data-bn="স্কোরের হিসাব">Behind the score</span>
+              </div>
+              <h3><span data-bn="এই ছবিটি কেন?">Why this frame?</span></h3>
+              <p>
+                <span
+                  data-bn="ছবির সূক্ষ্মতা, উজ্জ্বলতা আর আলো-ছায়ার পার্থক্য মেপে স্কোর দেওয়া হয়। প্রতি গ্রুপে সেরা স্কোরের ছবিটি সাজেস্ট করা হয়। শেষ সিদ্ধান্ত আপনার।"
+                  >Sequoia measures detail, brightness and the difference
+                  between light and dark. The highest score in a group gets a
+                  suggestion. You make the final call.</span
+                >
+              </p>
+              <div class="weights">
+                <span><span data-bn="স্পষ্টতা">Sharpness</span> <b>55%</b></span
+                ><span><span data-bn="আলো">Exposure</span> <b>30%</b></span
+                ><span><span data-bn="কনট্রাস্ট">Contrast</span> <b>15%</b></span>
+              </div>
+              <p>
+                <span
+                  data-bn="নরম আলো বা পেছন থেকে আলো আসা ছবির স্কোর কম হতে পারে। ডেলিভারির আগে মূল ছবিতে মুখের ভাব ও ফোকাস দেখে নিন।"
+                  >A soft portrait or a backlit silhouette may score lower.
+                  Check expressions and focus in the original before
+                  delivery.</span
+                >
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="setup" class="wrap block setup">
+        <div>
+          <div class="eyebrow">
+            <span data-bn="ইনস্টলেশন">Installation</span>
+          </div>
+          <h2>
+            <span data-bn="শুরু করুন ">Get </span
+            ><em><span data-bn="Sequoia দিয়ে।">Sequoia.</span></em>
+          </h2>
+          <p class="lead">
+            <span
+              data-bn="ডাউনলোড করে Codex-এ Sequoia স্কিল যোগ করুন। এই সাইটটি ব্যবহারের গাইড। ছবি বিশ্লেষণ করবে আপনার কম্পিউটারের অ্যাপ।"
+              >The download adds Sequoia to Codex as a local skill. This site is
+              a guide. Your photos are processed by the app on your
+              computer.</span
+            >
+          </p>
+          <div class="actions">
+            <a class="btn dark" href="downloads/sequoia.zip" download
+              ><svg class="icon download" aria-hidden="true">
+                <use href="#i-download" />
+              </svg>
+              <span data-bn="স্কিল ডাউনলোড">Download skill</span></a
+            ><a class="textlink" href="downloads/sequoia.zip.sha256" download
+              >SHA-256
+              <svg class="icon download" aria-hidden="true">
+                <use href="#i-download" /></svg
+            ></a>
+          </div>
+          <ul class="needs">
+            <li>
+              <svg class="icon monitor" aria-hidden="true">
+                <use href="#i-monitor" />
+              </svg>
+              <span data-bn="নিজের কম্পিউটারে Codex ও আধুনিক ব্রাউজার"
+                >Local Codex session and a modern browser</span
+              >
+            </li>
+            <li>
+              <svg class="icon code-xml" aria-hidden="true">
+                <use href="#i-code-xml" />
+              </svg>
+              <span data-bn="৬৪-বিট Python 3.12, pip ও venv"
+                >64-bit Python 3.12 with pip and venv</span
+              >
+            </li>
+            <li>
+              <svg class="icon hard-drive" aria-hidden="true">
+                <use href="#i-hard-drive" />
+              </svg>
+              <span data-bn="ছবির কপি ও প্রিভিউ রাখার জায়গা"
+                >Space for photo copies and previews</span
+              >
+            </li>
+            <li>
+              <svg class="icon cpu" aria-hidden="true">
+                <use href="#i-cpu" />
+              </svg>
+              <span data-bn="সাধারণভাবে CPU, চাইলে NVIDIA CUDA"
+                >CPU by default, optional NVIDIA CUDA</span
+              >
+            </li>
+          </ul>
+        </div>
+        <ol class="install">
+          <li>
+            <h3><span data-bn="জিপ ফাইল খুলুন">Extract the ZIP</span></h3>
+            <p>
+              <span
+                data-bn="জিপ খুলে sequoia ফোল্ডারটি নিচের skills ফোল্ডারে রাখুন। ফোল্ডার না থাকলে তৈরি করুন। খেয়াল রাখুন যেন sequoia ফোল্ডারের ঠিক ভেতরেই SKILL.md থাকে।"
+                >Create the skills directory below if needed. Move the extracted
+                sequoia folder into it. Make sure SKILL.md is directly inside
+                sequoia.</span
+              >
+            </p>
+            <div class="platforms">
+              <button aria-pressed="true" data-platform="win">Windows</button
+              ><button aria-pressed="false" data-platform="unix">
+                macOS / Linux
+              </button>
+            </div>
+            <div class="snippet">
+              <code id="location">%USERPROFILE%\.agents\skills\</code
+              ><button aria-label="Copy path">
+                <svg class="icon copy" aria-hidden="true">
+                  <use href="#i-copy" />
+                </svg>
+              </button>
+            </div>
+          </li>
+          <li>
+            <h3>
+              <span data-bn="নিজের কম্পিউটারে Codex খুলুন"
+                >Open Codex locally</span
+              >
+            </h3>
+            <p>
+              <span
+                data-bn="Codex আবার খুলে নিচের কথাটি লিখুন। প্রথমবার Python প্যাকেজ ইনস্টল করতে ইন্টারনেট লাগবে। ইন্টারফেস তৈরি আছে, তাই Node.js লাগবে না।"
+                >Restart Codex and paste this prompt. First setup needs internet
+                to install Python packages. The interface is included, so you
+                can skip Node.js.</span
+              >
+            </p>
+            <div class="snippet">
+              <code
+                ><span
+                  data-bn="$sequoia আমার কম্পিউটারে সেটআপ করে অ্যাপটি চালু করো। CUDA পরীক্ষা করে লোকাল লিংক দাও।"
+                  >$sequoia Set up and start my local photo workspace. Check
+                  CUDA and give me the local link.</span
+                ></code
+              ><button aria-label="Copy prompt">
+                <svg class="icon copy" aria-hidden="true">
+                  <use href="#i-copy" />
+                </svg>
+              </button>
+            </div>
+          </li>
+          <li>
+            <h3>
+              <span data-bn="নিজের ওয়ার্কস্পেস খুলুন">Open your workspace</span>
+            </h3>
+            <p>
+              <span
+                data-bn="অ্যাপ চলা অবস্থায় ব্রাউজারে 127.0.0.1:8765 খুলুন। প্রজেক্ট তৈরি করে ছবি বাছুন অথবা Codex-কে নির্দিষ্ট ফোল্ডার থেকে ছবি নিতে বলুন। আগে উদাহরণের পথটি বদলে নিন।"
+                >Visit 127.0.0.1:8765 in your browser while the service is
+                running. Create a project and choose photos, or ask Codex to
+                import a specific folder. Replace the example path first.</span
+              >
+            </p>
+            <div class="snippet">
+              <code id="example"></code
+              ><button aria-label="Copy example">
+                <svg class="icon copy" aria-hidden="true">
+                  <use href="#i-copy" />
+                </svg>
+              </button>
+            </div>
+            <p>
+              <span
+                data-bn="প্রতিবার স্ক্যান করলে নতুন প্রজেক্ট হবে। টার্মিনাল খোলা রাখুন। কাজ শেষে Ctrl+C দিয়ে অ্যাপ বন্ধ করুন।"
+                >Each scan creates a new project. Keep the terminal open. Stop
+                the service with Ctrl+C when you finish.</span
+              >
+            </p>
+          </li>
+        </ol>
+      </section>
+      <section id="faq" class="tint">
+        <div class="block wrap faq">
+          <div>
+            <div class="eyebrow"><span data-bn="প্রশ্নোত্তর">FAQ</span></div>
+            <h2>
+              <span data-bn="যা জানা ">Good to </span
+              ><em><span data-bn="দরকার।">know.</span></em>
+            </h2>
+            <a
+              href="https://github.com/arupdas0825/Sequoia-GPU#quick-start"
+              class="textlink"
+              ><span data-bn="পুরো README পড়ুন">Read the full README</span>
+              <svg class="icon arrow-up-right" aria-hidden="true">
+                <use href="#i-arrow-up-right" /></svg
+            ></a>
+          </div>
+          <div>
+            <details>
+              <summary>
+                <span data-bn="এই লিংক খুললেই কি GPU চলবে?"
+                  >Does opening this page run my GPU?</span
+                >
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </summary>
+              <p>
+                <span
+                  data-bn="না। এখানে গাইড ও স্কিল ডাউনলোড পাবেন। যে কম্পিউটারে ছবি আছে সেখানেই Sequoia চালান। ক্লাউডের Codex সেশন অন্য কম্পিউটারে চলে।"
+                  >No. This page provides the guide and skill download. Run
+                  Sequoia locally on the computer that holds your photos. A
+                  remote Codex session runs on a different machine.</span
+                >
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span data-bn="NVIDIA CUDA কীভাবে চালু করব?"
+                  >How do I enable NVIDIA CUDA?</span
+                >
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </summary>
+              <p>
+                <span
+                  data-bn="উপযুক্ত NVIDIA ড্রাইভার, CUDA Toolkit, CMake 3.18+ ও C++ কম্পাইলার লাগবে। অ্যাপ বন্ধ করে $sequoia-কে আপনার GPU মডেলের জন্য CUDA বিল্ড করতে বলুন। আবার চালিয়ে CUDA Benchmarks দেখুন। Processing-এ ব্যবহারের হিসাব পাবেন। পরীক্ষায় সমস্যা হলে CPU চলবে।"
+                  >Install a compatible NVIDIA driver, CUDA Toolkit, CMake 3.18+
+                  and a C++ compiler. Stop the app and ask $sequoia to build
+                  CUDA for your GPU model. Restart and check CUDA Benchmarks.
+                  Processing shows actual usage. A failed self-test switches to
+                  CPU.</span
+                >
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span data-bn="কোন ধরনের ছবি ব্যবহার করতে পারব?"
+                  >Which files can I import?</span
+                >
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </summary>
+              <p>
+                <span
+                  data-bn="JPEG, PNG, WebP, TIFF এবং DNG, CR2, CR3, ARW ও NEF ধরনের RAW ফাইল নেওয়া যায়। প্রতি ফাইলের সীমা ২৫৬ MiB ও ১১০ মেগাপিক্সেল। RAW খোলা যাবে কি না তা LibRaw-এর ক্যামেরা সাপোর্টের ওপর নির্ভর করে।"
+                  >JPEG, PNG, WebP, TIFF and RAW files in DNG, CR2, CR3, ARW and
+                  NEF formats. The limits are 256 MiB and 110 megapixels per
+                  file. RAW decoding depends on camera support in LibRaw.</span
+                >
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span data-bn="ছবিগুলো কোথায় থাকে?">Where do my photos go?</span>
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </summary>
+              <p>
+                <span
+                  data-bn="স্কিলটি সাধারণত ~/.sequoia/projects ফোল্ডারে ছবির কপি, প্রিভিউ ও ডেটাবেস রাখে। এই সাইটে ছবি আপলোড হয় না। অ্যাপটি লোকালহোস্টেই রাখুন। চ্যাটে ফোল্ডারের নাম দিতে না চাইলে অ্যাপ থেকে ছবি বাছুন। মূল ছবির আলাদা ব্যাকআপ রাখুন।"
+                  >The skill stores local copies, previews and a database under
+                  ~/.sequoia/projects by default. This website accepts no
+                  uploads. Keep the app on localhost and use the in-app file
+                  picker if you prefer to keep paths out of chat. Back up your
+                  originals separately.</span
+                >
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span data-bn="সিদ্ধান্ত বদলানো যাবে?"
+                  >Can I undo a decision?</span
+                >
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </summary>
+              <p>
+                <span
+                  data-bn="Keep তুলে নিতে পারেন বা Dashboard → Trash থেকে Restore করতে পারেন। ট্র্যাশে রাখলে ডিস্ক খালি হয় না। Delete Project নিশ্চিত করলে প্রজেক্টের কপি, প্রিভিউ ও বাছাই স্থায়ীভাবে মুছে যাবে। মূল ফাইল অপরিবর্তিত থাকে।"
+                  >Unmark a kept photo or restore a trashed copy from Dashboard
+                  → Trash. Trash keeps files on disk. Delete Project permanently
+                  removes the project copies, previews and decisions after
+                  confirmation. Your source files remain untouched.</span
+                >
+              </p>
+            </details>
+            <details>
+              <summary>
+                <span data-bn="Codex ছাড়া কি চালানো যাবে?"
+                  >Can I use Sequoia without Codex?</span
+                >
+                <svg class="icon chevron-down" aria-hidden="true">
+                  <use href="#i-chevron-down" />
+                </svg>
+              </summary>
+              <p>
+                <span
+                  data-bn="হ্যাঁ। GitHub README-এর Quick start দেখে Python 3.12 ও Node.js 22.12 বা পরের সংস্করণ দিয়ে সরাসরি অ্যাপ চালান। দুই পদ্ধতিতেই বাছাইয়ের একই সুবিধা পাবেন।"
+                  >Yes. Follow Quick start in the GitHub README to run the
+                  standalone app with Python 3.12 and Node.js 22.12 or newer.
+                  Both versions use the same review tools.</span
+                >
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#overview"
+          ><svg class="icon mark" aria-hidden="true">
+            <use href="#i-mark" />
+          </svg>
+          Sequoia</a
+        ><span
+          ><span data-bn="ফটোগ্রাফারদের জন্য ছবি বাছাইয়ের অ্যাপ"
+            >Local photo culling for photographers</span
+          ></span
+        ><a href="assets/credits.txt"><span data-bn="কৃতজ্ঞতা">Credits</span></a
+        ><a href="https://github.com/arupdas0825/Sequoia-GPU"
+          >GitHub
+          <svg class="icon arrow-up-right" aria-hidden="true">
+            <use href="#i-arrow-up-right" /></svg></a
+        ><a href="#overview"><span data-bn="উপরে যান">Back to top</span> ↑</a>
+      </div>
+    </footer>
+    <dialog aria-label="Screenshot">
+      <button id="close" aria-label="Close">
+        <svg class="icon x" aria-hidden="true"><use href="#i-x" /></svg></button
+      ><img alt="Screenshot" />
+    </dialog>
+    <div role="status" id="toast"></div>
+  </body>
+</html>
