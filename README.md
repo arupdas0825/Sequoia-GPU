@@ -1,57 +1,155 @@
-# Sequoia-GPU
+# Sequoia
 
-Sequoia helps photographers sort a shoot on their own computer. Import a folder or a selection of files, compare related frames, and export the photos you decide to keep. The interface runs in your browser. A local FastAPI service handles the files, quality analysis and optional NVIDIA CUDA kernels.
+**Local photo culling for wedding and event photographers, with optional NVIDIA CUDA acceleration.**
 
-## Start on Windows
+Sequoia groups related frames, flags possible blur, and helps you choose which photos to deliver. Import a shoot, compare two frames side by side, then export your picks in a ZIP. The browser and processing service run on your computer. Your source files stay untouched.
 
-Install 64-bit Python 3.12 and Node.js 22.12+ with npm on your PATH. Extract or clone the repository to a writable folder. Double-click **Start-Sequoia.cmd**. The first launch sets up a virtual environment and builds the web interface. After startup, open **[127.0.0.1:8765](http://127.0.0.1:8765)**. Keep the terminal running. Press Ctrl+C to stop.
+[Quick start](#quick-start) · [Review a shoot](#review-a-shoot) · [Enable CUDA](#enable-cuda) · [Data safety](#data-safety) · [Development](#development)
 
-The Windows launcher reuses installed packages and the built frontend. After updating the source, run the manual installation and build steps again.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Docs/images/sequoia-dark.jpg">
+  <img src="Docs/images/sequoia-light.jpg" alt="Sequoia dashboard showing five analyzed photos, one exact group, one near group, and two photos marked to keep." width="100%">
+</picture>
 
-## Manual setup on Windows, Linux or macOS
+*In this shoot, the JPEG preview scores slightly higher than the skyline RAW. Sequoia suggests the JPEG, but the photographer keeps the RAW for editing. Only photos marked **Kept** go into the export.*
 
-Use a terminal in the repository root. Use the Python 3.12 executable for the first command. On Windows, replace the activation line with `.venv\Scripts\activate.bat` in Command Prompt.
+## Quick start
+
+Use **64-bit Python 3.12**, **Node.js 22.12 or later** with npm, and a modern browser. CPU mode works without an NVIDIA GPU. Allow enough disk space for a copy of the shoot and its previews.
+
+[Download the source ZIP](https://github.com/arupdas0825/Sequoia-GPU/archive/refs/heads/main.zip) and extract it to a writable folder, or clone the repository.
 
 ```sh
+git clone https://github.com/arupdas0825/Sequoia-GPU.git
+cd Sequoia-GPU
+```
+
+### Windows
+
+Double-click [Start-Sequoia.cmd](Start-Sequoia.cmd). The first launch creates a Python virtual environment, installs dependencies, and builds the interface. Make sure both `python` and `npm` are on your PATH.
+
+<details>
+<summary>Manual installation in Windows Command Prompt</summary>
+
+Run these commands from the repository root.
+
+```bat
 python -m venv .venv
+call .venv\Scripts\activate.bat
+python -m pip install -r backend\requirements.txt
+cd frontend
+call npm ci
+call npm run build
+cd ..
+python scripts\start.py
+```
+
+</details>
+
+### Linux and macOS
+
+Run these commands from the repository root.
+
+```sh
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r backend/requirements.txt
-cd frontend
-npm ci
-npm run build
-cd ..
+npm --prefix frontend ci
+npm --prefix frontend run build
 python scripts/start.py
 ```
 
-Open [the local workspace](http://127.0.0.1:8765). After setup, only the activated environment and the final command are needed. For frontend development run `npm run dev` in `frontend` with the API running. The Vite server on 127.0.0.1:5173 proxies /api to port 8765.
+### Open the workspace
+
+Once the terminal reports that startup is complete, open **<http://127.0.0.1:8765>**. Keep the terminal open while you work. Press **Ctrl+C** to stop the service.
+
+For later sessions, use the Windows launcher or activate the virtual environment and run `python scripts/start.py`. After updating the source, repeat the dependency installation and frontend build steps. The launcher reuses existing builds.
 
 ## Review a shoot
 
-1. Create a named project. The date is optional.
-2. Use **Upload Photos** to pick files or a folder. Stay on Upload until the last batch finishes. Pause and retry work on this page. If you leave, completed batches remain stored.
-3. In **Processing**, start analysis. You can navigate away during analysis and check progress later. Run again after importing new files.
-4. In **Dashboard**, inspect technical scores, filter photos and search by path. **Duplicates** shows exact and near matches. **Group Review** also includes visually related frames and potential bursts. Select two frames to compare.
-5. Mark favorites with **Keep**. **Export kept** streams their original bytes in a ZIP with unique ID prefixes to avoid filename collisions.
-6. Select files or groups and review the exact list before moving anything to Trash. Restore from **Dashboard → Trash**.
+1. **Create a project.** Choose any name. The event date is optional.
+2. **Import photos.** Click **Upload Photos** and choose individual files or a folder. Stay on the page until the last batch finishes. You can pause between batches, retry a failed request, and inspect rejected files.
+3. **Run analysis.** Open **Processing** and select **Start analysis**. You can browse other pages while the job runs. Run analysis again after importing more photos.
+4. **Compare frames.** Open **Duplicates** for exact and near matches, or **Group Review** for all match types. Select two photos and choose **Compare** to inspect them side by side.
+5. **Export your picks.** Mark favorites with **Keep**, check the **Kept** filter on the dashboard, then choose **Export kept**. The ZIP preserves the imported file bytes and prefixes filenames with unique IDs to prevent collisions.
 
-## Local data and safety
+### Reading the results
 
-- JPEG, PNG, WebP and TIFF use Pillow. DNG, CR2, CR3, ARW and NEF use rawpy/LibRaw. Support varies by camera. Each file must decode before import. The limits are 256 MiB and 110 megapixels per file.
-- Sequoia stores managed copies, previews and SQLite data under `.sequoia/`. Set `SEQUOIA_DATA` to an absolute private directory before startup to change the location. Budget space for the copies and previews. Close the service before backing up the entire directory.
-- Trash is reversible and frees **0 bytes**. **Delete Project** permanently removes the project's managed files, including Trash, and its database records after confirmation. Original source folders are never modified.
-- The previous prototype database is separate. Start a fresh workspace and import the source photos. Do not copy legacy database files into the new directory.
-- This is a single-user loopback application. Keep it on localhost, use one worker per data directory, and import trusted files. It has no network accounts or remote database. API documentation is at [local /docs](http://127.0.0.1:8765/docs).
+| Group | How Sequoia finds it | What to check |
+| --- | --- | --- |
+| Exact copies | Matching SHA-256 file hashes | Which filename and folder you want to retain |
+| Near duplicates | Closely matching perceptual hashes and colors | Resolution, compression, and RAW versus JPEG |
+| Visually similar | A wider range of hash and color differences | Changes in expression, pose, or framing |
+| Burst candidates | Same camera model and capture times within three seconds | Timing and subject movement |
 
-## Optional CUDA
+The quality estimate combines **55% sharpness, 30% exposure, and 15% contrast**. An OpenCV detector estimates frontal face counts for filtering. Face counts do not affect the score. Intentional softness, grain, or dramatic lighting can change the ranking. Inspect critical detail at full resolution in your editor before delivery.
 
-Use a compatible NVIDIA driver, CUDA toolkit, CMake 3.18+ and a supported C++ compiler. On Windows use Visual Studio with Desktop development with C++ and CUDA integration. Stop Sequoia, then run from the repository root.
+See the [review guide](Docs/design.md) for thresholds, tie-breaking, and the meaning of similarity percentages.
+
+### Supported files
+
+| File type | Extensions | Decoder |
+| --- | --- | --- |
+| Standard images | `.jpg`, `.jpeg`, `.png`, `.webp`, `.tif`, `.tiff` | Pillow |
+| Camera RAW | `.dng`, `.cr2`, `.cr3`, `.arw`, `.nef` | rawpy and LibRaw |
+
+Each file must decode successfully and fit within **256 MiB** and **110 megapixels**. RAW compatibility depends on the camera model. The dashboard loads thumbnails on demand and opens larger previews for inspection.
+
+## Enable CUDA
+
+The optional C++/CUDA library accelerates RGB-to-grayscale conversion, Laplacian filtering, and histogram generation. Decoding, hashing, face detection, scoring, and grouping run on the CPU.
+
+Install a compatible NVIDIA driver, the CUDA Toolkit, CMake 3.18 or newer, and a supported C++ compiler. On Windows, install Visual Studio with the **Desktop development with C++** workload and CUDA integration.
+
+Stop Sequoia and build the library from the repository root. The command below targets the **GeForce GTX 1650**. For another GPU, set `CMAKE_CUDA_ARCHITECTURES` to its compute capability without the decimal point.
 
 ```sh
 cmake -S cuda-engine -B cuda-engine/build -DCMAKE_CUDA_ARCHITECTURES=75 -DCMAKE_BUILD_TYPE=Release
 cmake --build cuda-engine/build --config Release
-python scripts/start.py
 ```
 
-Architecture 75 targets the GTX 1650. Adjust the architecture for other cards. The service checks the shared library against CPU output at startup. **CUDA Benchmarks** reports the reason if CUDA is unavailable and can measure local timings. CPU fallback requires no CUDA installation. Only RGB conversion, the Laplacian filter and the exposure histogram use CUDA. Hashing, decoding, face detection, ranking and grouping run on CPU.
+Restart Sequoia. The service runs the kernels on a test image and checks the output against the CPU implementation. If the library or driver is unavailable, or the check fails, Sequoia uses CPU mode.
 
-See [implementation notes](Docs/architecture.md), [review guide](Docs/design.md) and [verification](Docs/verification.md). MIT license.
+- **CUDA Benchmarks** shows device availability and the reason for fallback. **Run benchmark** measures the three operations together on a synthetic frame, including GPU memory allocation and transfers.
+- **Processing** reports how many photos actually used CUDA in a job. Use this count to verify acceleration on your own shoot.
+
+The GTX 1650 is the build target. Performance on a physical 4 GB card remains unverified. See [hardware verification](Docs/verification.md#hardware-verification) for the test procedure.
+
+## Data safety
+
+Sequoia keeps managed copies, previews, and a SQLite database under `.sequoia/` in the repository root. To use another drive, set `SEQUOIA_DATA` to a private absolute directory before startup. Changing this setting opens a different workspace. Stop the service before moving or backing up the entire directory.
+
+| Action | Effect on local project data |
+| --- | --- |
+| **Move to Trash** | Hides the confirmed selection and keeps the files on disk. No space is freed. |
+| **Dashboard → Trash → Restore** | Returns the selected copies to the project with their previous keep decisions. |
+| **Delete Project** | Stops active analysis and permanently removes that project's copies, previews, Trash, and database records after confirmation. |
+
+**Keep the service on localhost.** Sequoia is designed for one user and one service process per data directory. It has no account-based access controls. Import trusted files and keep a separate backup of your originals.
+
+If you used the earlier prototype, create a fresh project and import the original photos. Its database uses a different schema.
+
+## Development
+
+The [React and TypeScript interface](frontend/src) talks to a [FastAPI service](backend/app) on port 8765. A single background worker processes frames one at a time and calls the [native CUDA library](cuda-engine) when available.
+
+For live frontend changes, start Sequoia, then run `npm --prefix frontend run dev` from the repository root in a second terminal. Open [the Vite development server](http://127.0.0.1:5173). It forwards API requests to the local service.
+
+### Run checks
+
+With the virtual environment active, run the following from the repository root.
+
+```sh
+python -m pip install -r backend/requirements-test.txt
+python -m pytest -q
+npm --prefix frontend run build
+npm --prefix frontend audit
+```
+
+The optional RAW test needs a `RAW_SAMPLES` directory. The [verification guide](Docs/verification.md) covers the sample files and the Chromium workflow test.
+
+[Architecture](Docs/architecture.md) · [Local API reference](http://127.0.0.1:8765/docs) · [Report an issue](https://github.com/arupdas0825/Sequoia-GPU/issues)
+
+## License and credits
+
+Sequoia is distributed under the [MIT License](LICENSE). The dashboard screenshots use [CC0](https://creativecommons.org/publicdomain/zero/1.0/) camera samples from [raw.pixls.us](https://raw.pixls.us/).
