@@ -8,6 +8,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     create_engine,
     event,
@@ -127,3 +128,24 @@ def init_db():
                 status="interrupted", stage="Service restarted. Run analysis again."
             )
         )
+
+
+class Insight(Base):
+    __tablename__ = "insights"
+    photo_id = Column(
+        Integer, ForeignKey("photos.id", ondelete="CASCADE"), primary_key=True
+    )
+    project_id = project_key()
+    signals = Column(JSON, nullable=False)
+    vector = Column(LargeBinary)
+    score = Column(Float)
+
+
+class Vote(Base):
+    __tablename__ = "preferences"
+    project_id = Column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True
+    )
+    low = Column(Integer, primary_key=True)
+    high = Column(Integer, primary_key=True)
+    winner = Column(Integer, nullable=False)

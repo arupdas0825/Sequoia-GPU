@@ -11,6 +11,20 @@
 
 *In this shoot, the JPEG preview scores slightly higher than the skyline RAW. Sequoia suggests the JPEG, but the photographer keeps the RAW for editing. Only photos marked **Kept** go into the export.*
 
+## AI-assisted review
+
+Select two analyzed frames and choose **Compare → Prefer this frame**. Sequoia learns from your choices within that project. Sort by **Review score** to see the adjusted ranking. Keep and export decisions remain yours.
+
+| Optional capability | Technology |
+| --- | --- |
+| Find related frames | EfficientNet-B0, CLIP, DINOv2 and FAISS |
+| Check blinks and facial movements | MediaPipe Face Landmarker |
+| Estimate photo quality | NIMA and MUSIQ |
+| Learn project preferences | Pairwise logistic ranking |
+| Run and measure inference | PyTorch, ONNX Runtime, optional TensorRT and local MLflow |
+
+[Install models and understand the scores](Docs/ai.md) · [Skill setup for local AI](Docs/ai.md#codex-skill-users)
+
 ## Choose how to start
 
 | I want to… | Start here | What I need |

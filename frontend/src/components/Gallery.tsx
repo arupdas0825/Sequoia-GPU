@@ -29,6 +29,28 @@ export function Gallery({
   const [filter, change] = useState("All");
   const [page, go] = useState(0);
   const [search, query] = useState("");
+  const [similarity, resultsFor] = useState<{
+    source: string;
+    engine: string;
+    matches: { id: number; cosine: number }[];
+  }>();
+  async function review(task: () => Promise<unknown>) {
+    if (busy) return;
+    wait(true);
+    fail("");
+    try {
+      await task();
+      view([]);
+      select([]);
+      go(0);
+      await reload();
+    } catch (e) {
+      view([]);
+      fail((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   const reload = () =>
     api
       .workspace(pid)
@@ -76,6 +98,20 @@ export function Gallery({
   const choices: Record<string, Photo[]> = {
     All: all,
     "Top rated": [...analyzed].sort((a, b) => b.quality! - a.quality!),
+    "Review score": [...analyzed].sort(
+      (a, b) => (b.ai?.score ?? b.quality!) - (a.ai?.score ?? a.quality!),
+    ),
+    ...(analyzed.some((p) => p.ai?.providers.face)
+      ? { "Possible closed eyes": analyzed.filter((p) => p.ai?.closed) }
+      : {}),
+    ...(similarity
+      ? {
+          "Similar shots": similarity.matches.flatMap((m) => {
+            const ph = byId.get(m.id);
+            return ph && !ph.trashed ? [ph] : [];
+          }),
+        }
+      : {}),
     Kept: kept,
     Faces: analyzed.filter((p) => (p.face_count ?? 0) > 0),
     "Possible blur": analyzed.filter((p) => p.blurry),
@@ -102,6 +138,11 @@ export function Gallery({
     <PhotoCard
       key={p.id}
       photo={p}
+      cosine={
+        filter === "Similar shots"
+          ? similarity?.matches.find((m) => m.id === p.id)?.cosine
+          : undefined
+      }
       pick={pick}
       busy={busy}
       selected={selection.includes(p.id)}
@@ -182,6 +223,63 @@ export function Gallery({
         </div>
       </div>
       {alert}
+      {dashboard && (
+        <details className="panel my-4">
+          <summary className="cursor-pointer font-semibold">
+            Review assistant ·{" "}
+            {data.ai_models.length
+              ? data.ai_models.join(" · ")
+              : "Basic measurements"}{" "}
+            · {data.votes} preferences
+          </summary>
+          <p className="small my-2">
+            Select two analyzed photos and choose Compare. Use Prefer this frame
+            to teach this project your taste. Review score sorts by the adjusted
+            ranking. Keep and Trash stay independent.
+          </p>
+          <p className="small">
+            For image search, enable EfficientNet, CLIP or DINOv2 and open an
+            analyzed photo.{" "}
+            <a
+              className="underline"
+              href="https://github.com/arupdas0825/Sequoia-GPU/blob/main/Docs/ai.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Model setup guide ↗
+            </a>
+          </p>
+          {!!data.votes && (
+            <button
+              className="secondary mt-3"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Clear every comparison preference in this project?",
+                  )
+                )
+                  review(() => api.resetPreferences(pid));
+              }}
+            >
+              Reset preferences
+            </button>
+          )}
+        </details>
+      )}
+      {dashboard && analyzed.some((p) => p.ai?.failed.length) && (
+        <div className="notice">
+          Some optional models were unavailable. Open photo details to see which
+          signals are missing. Check model setup and restart before reanalysis.
+        </div>
+      )}
+      {filter === "Similar shots" && similarity && (
+        <div className="notice">
+          Closest frames to {similarity.source} · {similarity.engine} ·{" "}
+          {similarity.matches.length} results by cosine similarity.{" "}
+          <button onClick={() => filterTo("All")}>Clear</button>
+        </div>
+      )}
       {all.length > analyzed.length && (
         <div className="notice">
           {all.length - analyzed.length} photos need analysis.{" "}
@@ -442,6 +540,73 @@ export function Gallery({
                     src={preview(p, true)}
                   />
                 </a>
+                {p.ai && p.status === "analyzed" && !p.trashed && (
+                  <div className="panel mt-3">
+                    <strong>
+                      Review score {p.ai.score ?? "Pending"} / 100
+                    </strong>
+                    <p className="small">
+                      {Object.entries(p.ai.providers)
+                        .map(([k, v]) => k + " (" + v + ")")
+                        .join(" · ")}
+                    </p>
+                    {p.ai.faces != null && (
+                      <p className="small">
+                        {p.ai.faces} detected faces{" "}
+                        {p.ai.faces > 0 && (
+                          <>
+                            · {p.ai.closed} possible closed eyes · Peak smile{" "}
+                            {p.ai.smile} · Jaw open {p.ai.jaw_open}
+                          </>
+                        )}
+                      </p>
+                    )}
+                    <p className="small">
+                      {p.ai.nima != null && <>NIMA {p.ai.nima}/10 </>}
+                      {p.ai.musiq != null && <>MUSIQ {p.ai.musiq}</>}
+                    </p>
+                    {!!p.ai.failed.length && (
+                      <p>Unavailable: {p.ai.failed.join(", ")}</p>
+                    )}
+                    {inspect.length === 2 &&
+                      inspect.every((v) => v.ai && !v.trashed) && (
+                        <button
+                          className="secondary mt-2"
+                          disabled={busy}
+                          onClick={() =>
+                            review(() =>
+                              api.prefer(
+                                pid,
+                                p.id,
+                                inspect.find((x) => x.id !== p.id)!.id,
+                              ),
+                            )
+                          }
+                        >
+                          Prefer this frame
+                        </button>
+                      )}
+                    {dashboard &&
+                      inspect.length === 1 &&
+                      ["clip", "eff", "dino"].some(
+                        (k) => p.ai?.providers[k],
+                      ) && (
+                        <button
+                          disabled={busy}
+                          className="secondary mt-2"
+                          onClick={() =>
+                            review(async () => {
+                              const res = await api.similar(pid, p.id);
+                              resultsFor({ ...res, source: p.filename });
+                              filterTo("Similar shots");
+                            })
+                          }
+                        >
+                          Find similar
+                        </button>
+                      )}
+                  </div>
+                )}
                 <div className="row mt-4">
                   <b>
                     #{p.id} · {p.relative_path}

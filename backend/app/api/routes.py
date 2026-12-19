@@ -8,14 +8,15 @@ from uuid import uuid4
 from fastapi import APIRouter, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import defer
 from zipstream import ZipStream
 
 from app.config import DATA, MAX_FILE_BYTES, RASTER, RAW
-from app.core import jobs
+from app.core import jobs, ranking, vision
 from app.core.gpu_telemetry import benchmark, get_gpu_telemetry
 from app.core.processing import prepare
-from app.models import Batch, Group, Job, Photo, Project, SessionLocal
+from app.models import Batch, Group, Insight, Job, Photo, Project, SessionLocal, Vote
 from app.schemas import BatchInfo, CreateProject, Selection
 
 router = APIRouter(prefix="/api")
@@ -133,6 +134,7 @@ def delete_project(pid: int, confirm: bool = False):
             ) from exc
         db.delete(p)
         db.commit()
+        ranking.search_index.cache_clear()
         return {"deleted": pid}
 
 
@@ -245,8 +247,20 @@ def workspace(pid: int):
         groups = list(
             db.scalars(select(Group).filter_by(project_id=pid).order_by(Group.id))
         )
+        insights = {
+            i.photo_id: dict(**i.signals, score=i.score)
+            for i in db.scalars(
+                select(Insight).options(defer(Insight.vector)).filter_by(project_id=pid)
+            )
+        }
         return dict(
-            project=summary(p), photos=[photo_info(ph) for ph in photos], groups=groups
+            ai_models=vision.ENABLED,
+            votes=db.scalar(
+                select(func.count()).select_from(Vote).filter_by(project_id=pid)
+            ),
+            project=summary(p),
+            photos=[dict(**photo_info(ph), ai=insights.get(ph.id)) for ph in photos],
+            groups=groups,
         )
 
 
@@ -344,3 +358,68 @@ def export(pid: int, manifest: bool = False):
                 "Content-Disposition": f'attachment; filename="Sequoia-{pid}.zip"'
             },
         )
+
+
+@router.get("/projects/{pid}/similar/{photo_id}")
+def similar(pid: int, photo_id: int):
+    with SessionLocal() as db:
+        project(db, pid)
+        rows = list(
+            db.scalars(
+                select(Insight)
+                .join(Photo, Photo.id == Insight.photo_id)
+                .where(
+                    Insight.project_id == pid,
+                    Photo.trashed.is_(False),
+                    Photo.status == "analyzed",
+                )
+            )
+        )
+        result = ranking.neighbors(rows, photo_id)
+        if result is None:
+            raise HTTPException(404, "Analyze with an embedding model first.")
+        return result
+
+
+@router.post("/projects/{pid}/preferences")
+def preference(pid: int, winner: int, other: int):
+    with jobs.mutation, SessionLocal.begin() as db:
+        project(db, pid)
+        jobs.require_idle(pid)
+        rows = list(
+            db.scalars(
+                select(Insight)
+                .join(Photo, Photo.id == Insight.photo_id)
+                .where(
+                    Insight.project_id == pid,
+                    Photo.trashed.is_(False),
+                    Photo.status == "analyzed",
+                    Photo.id.in_([winner, other]),
+                )
+            )
+        )
+        if len(rows) != 2 or ranking.signature(rows[0]) != ranking.signature(rows[1]):
+            raise HTTPException(
+                409, "Select two active frames analyzed with the same embedding models."
+            )
+        db.merge(
+            Vote(
+                project_id=pid,
+                low=min(winner, other),
+                high=max(winner, other),
+                winner=winner,
+            )
+        )
+        db.flush()
+        jobs.regroup(db, pid)
+    return {"preferred": winner}
+
+
+@router.delete("/projects/{pid}/preferences")
+def reset_preferences(pid: int):
+    with jobs.mutation, SessionLocal.begin() as db:
+        project(db, pid)
+        jobs.require_idle(pid)
+        db.execute(delete(Vote).filter_by(project_id=pid))
+        jobs.regroup(db, pid)
+    return {"reset": True}

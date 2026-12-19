@@ -9,6 +9,7 @@ export function PhotoCard({
   inspect,
   keep,
   busy,
+  cosine,
 }: {
   photo: Photo;
   pick: boolean;
@@ -17,6 +18,7 @@ export function PhotoCard({
   inspect: () => void;
   keep: () => void;
   busy: boolean;
+  cosine?: number;
 }) {
   return (
     <article className={"photo " + (selected ? "selected" : "")}>
@@ -48,6 +50,14 @@ export function PhotoCard({
         <p className="small truncate my-2" title={p.relative_path}>
           {p.width} × {p.height} · {bytes(p.file_size)}
         </p>
+        {cosine != null && (
+          <p className="small">Cosine similarity {cosine.toFixed(3)}</p>
+        )}
+        {p.ai?.score != null && (
+          <p className="small">
+            Review {p.ai.score}/100 {p.ai.closed ? " · Check eyes" : ""}
+          </p>
+        )}
         <div className="row">
           <button onClick={inspect} className="text-left">
             {p.status === "analyzed" ? (

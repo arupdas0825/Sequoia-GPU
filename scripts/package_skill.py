@@ -31,6 +31,9 @@ def payload():
     for pattern in (
         "LICENSE",
         "scripts/start.py",
+        "scripts/ai_setup.py",
+        "backend/requirements-ai.txt",
+        "backend/requirements-iqa.txt",
         "backend/requirements.txt",
         "backend/app/**/*.py",
         "cuda-engine/CMakeLists.txt",

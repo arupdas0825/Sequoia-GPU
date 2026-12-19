@@ -274,3 +274,72 @@ def test_ingest_rolls_back_files_on_database_failure(client, monkeypatch):
         assert response.status_code == 500
     assert directory.exists() and not list(directory.iterdir())
     assert c.get(p).json()["photos"] == []
+
+
+def test_preferences_and_search(client, monkeypatch):
+    import numpy as np
+
+    from app.core import vision
+
+    p = create(client)
+    upload(client, p, [("a.png", picture()), ("b.png", picture(scale=2))])
+    monkeypatch.setattr(vision, "ENABLED", ["eff", "face"])
+    vectors = iter([[1, 0], [0, 1]])
+
+    def infer(path):
+        return {"providers": {"eff": "test"}, "failed": ["face"]}, np.array(
+            next(vectors), dtype=np.float32
+        ).tobytes()
+
+    monkeypatch.setattr(vision, "infer", infer)
+    assert process(client, p)["status"] == "completed"
+    data = client.get(p).json()
+    assert data["ai_models"] == ["eff", "face"]
+    a, b = data["photos"]
+    assert a["ai"]["failed"] == ["face"] and "vector" not in a["ai"]
+    search = client.get(p + "/similar/" + str(a["id"])).json()
+    assert search["matches"] == [{"id": b["id"], "cosine": 0.0}]
+    endpoint = p + "/preferences"
+    for win, other in [(a, b), (b, a)]:
+        assert client.post(
+            endpoint, params={"winner": win["id"], "other": other["id"]}
+        ).is_success
+        updated = client.get(p).json()
+        assert updated["votes"] == 1
+        assert all(g["recommended"] == win["id"] for g in updated["groups"])
+        assert not any(photo["kept"] for photo in updated["photos"])
+    assert (
+        client.post(endpoint, params={"winner": a["id"], "other": a["id"]}).status_code
+        == 409
+    )
+    assert client.delete(endpoint).is_success
+    assert client.get(p).json()["votes"] == 0
+    monkeypatch.setattr(vision, "ENABLED", [])
+    assert process(client, p)["status"] == "completed"
+    assert client.get(p + "/similar/" + str(a["id"])).status_code == 404
+    assert client.delete(p + "?confirm=true").is_success
+
+
+def test_face_signals_and_quality():
+    from types import SimpleNamespace as NS
+
+    from app.core import ranking, vision
+
+    def face(left, right):
+        attrs = dict(
+            eyeBlinkLeft=left,
+            eyeBlinkRight=right,
+            mouthSmileLeft=0.8,
+            mouthSmileRight=0.6,
+            jawOpen=0.3,
+        )
+        return [NS(category_name=k, score=v) for k, v in attrs.items()]
+
+    signals = vision.expressions([face(0.8, 0.7), face(0.8, 0.2)])
+    assert signals == dict(faces=2, closed=1, smile=0.7, jaw_open=0.3)
+    signals.update(nima=5.5, musiq=50)
+    score, _ = ranking.features(
+        NS(quality=50, sharpness=50, exposure=50, contrast=50),
+        NS(signals=signals, vector=None),
+    )
+    assert score == 44

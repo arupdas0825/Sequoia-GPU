@@ -130,6 +130,13 @@ def report(client, pid):
             dict(
                 project=pid,
                 active=len(active),
+                models=data.get("ai_models", []),
+                preferences=data.get("votes", 0),
+                model_failures=Counter(
+                    key
+                    for photo in active
+                    for key in (photo.get("ai") or {}).get("failed", [])
+                ),
                 kept=sum(p["kept"] for p in active),
                 analysis=Counter(p["status"] for p in active),
                 groups=Counter(g["category"] for g in data["groups"]),

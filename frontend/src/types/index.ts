@@ -7,7 +7,19 @@ export interface Wedding {
   processed_count: number;
   cover: number | null;
 }
+export interface Insight {
+  score: number | null;
+  providers: Record<string, string>;
+  failed: string[];
+  closed?: number;
+  smile?: number;
+  jaw_open?: number;
+  faces?: number;
+  nima?: number;
+  musiq?: number;
+}
 export interface Photo {
+  ai?: Insight | null;
   id: number;
   project_id: number;
   filename: string;
@@ -39,6 +51,8 @@ export interface Group {
   rationale: string;
 }
 export interface Workspace {
+  ai_models: string[];
+  votes: number;
   project: Wedding;
   photos: Photo[];
   groups: Group[];

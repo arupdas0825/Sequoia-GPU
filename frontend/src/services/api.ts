@@ -27,6 +27,17 @@ async function request<T>(
   return result;
 }
 export const api = {
+  similar: (pid: number, id: number) =>
+    request<{ engine: string; matches: { id: number; cosine: number }[] }>(
+      `/projects/${pid}/similar/${id}`,
+    ),
+  prefer: (pid: number, winner: number, other: number) =>
+    request(
+      `/projects/${pid}/preferences?winner=${winner}&other=${other}`,
+      "POST",
+    ),
+  resetPreferences: (pid: number) =>
+    request(`/projects/${pid}/preferences`, "DELETE"),
   getWeddings: () => request<Wedding[]>("/projects"),
   createWedding: (name: string, event_date: string) =>
     request<Wedding>("/projects", "POST", {

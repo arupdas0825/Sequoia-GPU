@@ -3,13 +3,15 @@
 import logging
 from concurrent.futures import CancelledError, ThreadPoolExecutor
 from threading import Event, RLock
+from time import monotonic
 
 from fastapi import HTTPException
 from sqlalchemy import delete, select
 
+from app.core import ranking, vision
 from app.core.duplicate_analysis import match_groups, rank
 from app.core.processing import analyze
-from app.models import Group, Job, Photo, SessionLocal
+from app.models import Group, Insight, Job, Photo, SessionLocal
 
 pool = ThreadPoolExecutor(max_workers=1)
 # Mutators and scheduling take the same lock. The worker never takes it,
@@ -77,12 +79,20 @@ def regroup(db, pid, check=lambda: None):
             .order_by(Photo.id)
         )
     )
+    ranking.update_scores(db, pid, photos)
     groups = []
     for category, bucket, score in match_groups(photos, check):
-        best = max(bucket, key=rank)
+        best = max(
+            bucket,
+            key=rank
+            if category == "exact"
+            else lambda p: (getattr(p, "review_score", p.quality), rank(p)),
+        )
         reason = (
             "Identical SHA-256. First imported copy suggested."
             if category == "exact"
+            else f"Highest review score ({best.review_score}/100), including enabled signals and any applicable preferences."
+            if hasattr(best, "review_score")
             else f"Highest quality estimate ({best.quality}/100). Ties favor resolution, then import order."
         )
         groups.append(
@@ -110,11 +120,16 @@ def run(pid, jid, folder, ids, cancel):
             job = db.get(Job, jid)
             check()
             db.execute(delete(Group).filter_by(project_id=pid))
+            started = monotonic()
+            missed = 0
             job.stage = "Measuring image quality"
             db.commit()
             for photo_id in ids:
                 check()
                 photo = db.get(Photo, photo_id)
+                old = db.get(Insight, photo_id)
+                if old:
+                    db.delete(old)
                 try:
                     path = folder / photo.storage
                     if (
@@ -134,15 +149,44 @@ def run(pid, jid, folder, ids, cancel):
                 else:
                     for key, value in result.items():
                         setattr(photo, key, value)
+                    info = {"providers": {}, "failed": []}
+                    vector = None
+                    if vision.ENABLED:
+                        try:
+                            info, vector = vision.infer(path)
+                        except Exception:
+                            logging.exception("AI preview failed")
+                            info["failed"] = vision.ENABLED
+                    missed += int(bool(info["failed"]))
+                    db.merge(
+                        Insight(
+                            photo_id=photo_id,
+                            project_id=pid,
+                            signals=info,
+                            vector=vector,
+                        )
+                    )
                     photo.status = "analyzed"
                     photo.error = None
                     job.cuda += int(photo.device == "CUDA")
                 job.done += 1
-                if job.total <= 20 or job.done % 8 == 0:
+                if vision.ENABLED or job.total <= 20 or job.done % 8 == 0:
                     db.commit()
             job.stage = "Comparing frames"
             db.commit()
             regroup(db, pid, check)
+            job.stage = "Finalizing review"
+            db.commit()
+            vision.track(
+                dict(
+                    photos=job.total,
+                    failures=job.failed,
+                    ai_incomplete=missed,
+                    cuda_frames=job.cuda,
+                    seconds=monotonic() - started,
+                )
+            )
+            check()
             job.status = "completed" if not job.failed else "partial"
             job.stage = "Review ready" if not job.failed else "Some files failed"
             db.commit()
