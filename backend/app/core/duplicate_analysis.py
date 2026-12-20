@@ -12,7 +12,6 @@ BIT_COUNTS = np.array([i.bit_count() for i in range(256)], dtype=np.uint8)
 
 
 def fingerprints(image):
-    image = image.convert("RGB")
     gray = image.convert("L")
     small = np.asarray(gray.resize((32, 32), Image.Resampling.LANCZOS), dtype=float)
     coeff = np.round(DCT @ small @ DCT.T, 5).ravel()

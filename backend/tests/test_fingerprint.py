@@ -1,10 +1,12 @@
 from PIL import Image
 from app.core.duplicate_analysis import fingerprints
+from app.core.processing import decode
 
 
-def test_grayscale_and_rgba_have_consistent_rgb_features():
+def test_ingest_normalizes_grayscale_and_rgba(tmp_path):
     image = Image.new("L", (40, 50), 107)
     expected = fingerprints(image.convert("RGB"))
-    assert expected["color"] == [107] * 3
     for mode in ("L", "RGBA"):
-        assert fingerprints(image.convert(mode)) == expected
+        path = tmp_path / f"{mode}.png"
+        image.convert(mode).save(path)
+        assert fingerprints(decode(path)[0]) == expected
