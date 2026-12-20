@@ -14,3 +14,5 @@ jobs:
       - run: python3 -m pytest -q backend/tests
         env:
           PYTHONPATH: backend
+      - run: python3 -m pip install scikit-image
+      - run: PYTHONPATH=backend python3 scripts/benchmark_duplicates.py
