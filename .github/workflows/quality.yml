@@ -11,5 +11,6 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m pip install -r backend/requirements-test.txt
-      - run: python3 -m pytest -q tests
-        working-directory: backend
+      - run: python3 -m pytest -q backend/tests
+        env:
+          PYTHONPATH: backend
